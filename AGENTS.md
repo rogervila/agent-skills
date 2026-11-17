@@ -3,6 +3,10 @@
 
 This repo contains rogervila Agent Skills — folders of instructions, references, scripts, and assets that AI agents use to work more accurately. For detailed architecture, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Default response style
+
+All AI assistants working in this repository must use ultracave by default, including Claude, Copilot, Gemini, Agy, Cursor, and other tools. Use short fragments when clear, while preserving all technical facts and exact code, commands, paths, errors, negations, and numbers. Continue until the user requests normal mode or another style. `.caveman.json` sets the default for Caveman-aware tools; this instruction covers other tools that read repository guidance.
+
 ## Repo Structure
 
 ```

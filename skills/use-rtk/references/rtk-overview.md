@@ -366,8 +366,8 @@ All subcommands available in RTK 1.2.0:
 
 - Check availability first with `which rtk` or `rtk --version`.
 - Wrap shell commands with the appropriate `rtk <subcommand>` when working in environments without transparent argument rewriting (e.g. Antigravity, Cline).
-- Query `rtk rewrite <command>` when uncertain whether RTK provides a specialized filter. If exit code is `1`, run the native command unchanged.
-- Reserve `rtk bypass <command>` strictly for instances where filtered output was empty, garbled, or contradicted the process exit code.
+- Query `rtk rewrite <command>` when uncertain whether RTK provides a specialized filter. If exit code is `1`, use a general wrapper such as `rtk run -c "<command>"`, not the native command.
+- Always use RTK when it is available. When raw output is required, run `rtk bypass <command>` instead of the native command. Otherwise reserve `rtk bypass` for instances where filtered output was empty, garbled, or contradicted the process exit code.
 - Leverage `rtk recall <hash>` using hashes printed in RTK truncation notices to recover specific elided output without re-executing.
 - Use `rtk pipeline show` and `rtk pipeline validate` when configuring or modifying `pipeline.toml`.
 - Run `rtk gain` periodically or at task completion to measure token reduction impact.

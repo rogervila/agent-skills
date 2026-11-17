@@ -12,15 +12,18 @@ If a command is not listed below, check `rtk rewrite "<command>"` to confirm if 
 
 ## Decision Flow
 
-1. **Direct mapping exists**: Run `rtk <subcommand> [args]`.
-2. **Unsure**: Run `rtk rewrite "<command>"`.
+Always run commands through RTK when it is available. Never fall back to the native command.
+
+1. **Raw output needed**: Run `rtk bypass <command>`, not the native command.
+2. **Direct mapping exists**: Run `rtk <subcommand> [args]`.
+3. **Unsure**: Run `rtk rewrite "<command>"`.
    - Exit 0: Safe rewrite printed, use it.
-   - Exit 1: No rewrite available, run native command unchanged.
+   - Exit 1: No specialized rewrite available, use a general wrapper (step 4).
    - Exit 2: Deny rule matched, block command.
    - Exit 3: Rewrite printed but requires approval, defer to user.
-3. **No direct mapping, but output is verbose**: Use general wrappers (`rtk test`, `rtk err`, `rtk summary`, or `rtk run -c "<cmd>"`).
-4. **Output was unusable (empty/garbled/contradictory)**: Re-run with `rtk bypass <command>`.
-5. **Elided output needed**: Recover with `rtk recall <hash>`.
+4. **No direct mapping**: Use general wrappers (`rtk test`, `rtk err`, `rtk summary`, or `rtk run -c "<cmd>"` for anything else).
+5. **Output was unusable (empty/garbled/contradictory)**: Re-run with `rtk bypass <command>`.
+6. **Elided output needed**: Recover with `rtk recall <hash>`.
 
 ## File System & Content Inspection
 
@@ -265,7 +268,7 @@ rtk bypass cargo test
 rtk bypass curl -s https://api.example.com/health
 ```
 
-> Use `rtk bypass` only when the filtered output was unusable: empty when output was expected, contradicting the process exit code, or garbled.
+> Use `rtk bypass` whenever the raw output is required (exact bytes, machine-parsed output, complete content), or when the filtered output was unusable: empty when output was expected, contradicting the process exit code, or garbled. Use it instead of running the native command.
 
 ### 2. Hash Recall (`rtk recall`)
 
@@ -299,12 +302,12 @@ rtk rewrite "git status"
 
 rtk rewrite "custom-internal-script"
 # No output
-# Exit code: 1 (run unchanged)
+# Exit code: 1 (no specialized filter: use rtk run -c "custom-internal-script")
 ```
 
 ## Best Practices
 
 - Prefer `rtk read` over `cat` for viewing source files and configuration.
 - Use `rtk grep` or `rtk rg` over native `grep` or `rg` for searching codebases.
-- Do not use RTK with commands where exact raw byte streams are required for file output redirection (e.g. `tar -czf`, binary output, or piping directly into files).
+- When exact raw byte streams are required (e.g. `tar -czf`, binary output, or piping directly into files), use `rtk bypass <command>` instead of the native command.
 - When a test suite fails unexpectedly with unclear output, inspect the elided text with `rtk recall <hash>` before resorting to `rtk bypass`.

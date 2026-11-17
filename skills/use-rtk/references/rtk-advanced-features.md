@@ -232,7 +232,7 @@ rtk learn --write-rules
 
 ### Unfiltered Execution (`rtk bypass`)
 
-When an RTK output filter produces malformed results, use `rtk bypass` to run the native binary directly without output manipulation. Usage remains tracked in `rtk gain` with 0% reduction:
+When you need raw output, or an RTK output filter produces malformed results, use `rtk bypass` to run the native binary directly without output manipulation. Use it instead of running the native command. Usage remains tracked in `rtk gain` with 0% reduction:
 
 ```bash
 # Raw execution of tests
@@ -242,7 +242,7 @@ rtk bypass cargo test
 rtk bypass git log -n 50
 ```
 
-> **Criteria for Bypass**: Use `rtk bypass` only when output was empty when output was clearly expected, contradicted the process exit code, or was garbled.
+> **Criteria for Bypass**: Use `rtk bypass` when the raw output is required (exact bytes, machine-parsed output, complete content), or when output was empty when output was clearly expected, contradicted the process exit code, or was garbled.
 
 ### Elision Recovery (`rtk recall`)
 

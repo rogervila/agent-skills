@@ -176,8 +176,8 @@
     },
     {
       "name": "use-rtk",
-      "description": "Tells LLMs to use RTK (Rust Token Killer) when the rtk command is available, reducing LLM token consumption by 60-90% through transparent command output filtering, pipelines, delegation, and proxy optimization.",
-      "version": "1.2.0",
+      "description": "Tells LLMs to always use RTK (Rust Token Killer) when the rtk command is available, using rtk bypass instead of native commands when raw output is needed, reducing LLM token consumption by 60-90% through transparent command output filtering, pipelines, delegation, and proxy optimization.",
+      "version": "1.2.1",
       "source": "./skills/use-rtk",
       "license": "MIT",
       "keywords": [

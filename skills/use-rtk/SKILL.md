@@ -1,17 +1,17 @@
 ---
 name: use-rtk
-description: Tells LLMs to use RTK (Rust Token Killer) when the rtk command is available, reducing LLM token consumption by 60-90% through transparent command output filtering, pipelines, delegation, and proxy optimization.
+description: Tells LLMs to always use RTK (Rust Token Killer) when the rtk command is available, using rtk bypass instead of native commands when raw output is needed, reducing LLM token consumption by 60-90% through transparent command output filtering, pipelines, delegation, and proxy optimization.
 license: MIT
 metadata:
   author: "Roger Vilà"
   repository: "https://github.com/rogervila/agent-skills"
-  version: "1.2.0"
+  version: "1.2.1"
   keywords: "rtk, rust-token-killer, token-optimization, token-reduction, cli-proxy, llm-efficiency, command-output, filtering, pipeline, task-delegation, llm-proxy, git, cargo, pytest, phpunit, jest, vitest, docker, kubectl"
 ---
 
 # Use RTK (Rust Token Killer)
 
-When the `rtk` command is available in the environment, use it to wrap terminal commands and optimize token consumption. RTK is an agent-agnostic token optimization system that filters, summarizes, routes, and compresses what coding agents read and send. It cuts command output token volume by 60–90% while preserving every critical technical fact, error, diagnostic, and exit code.
+When the `rtk` command is available in the environment, always use it to run terminal commands and optimize token consumption. Do not fall back to running commands natively: when you need the raw, unfiltered output, run the command through `rtk bypass <command>` instead. RTK is an agent-agnostic token optimization system that filters, summarizes, routes, and compresses what coding agents read and send. It cuts command output token volume by 60–90% while preserving every critical technical fact, error, diagnostic, and exit code.
 
 ## Activation Criteria
 
@@ -23,29 +23,37 @@ Activate this skill whenever:
 - You are reading large files (>350 lines) or heavy documentation where delegation to a worker model (`rtk bulk-read` / `rtk:delegate-reads`) avoids context bloat.
 - You are working in an agent environment (such as Google Antigravity, Cline, or Kimi) where the host hook API does not transparently rewrite command inputs.
 
-Do not use RTK for:
+### Raw Output: Use `rtk bypass`, Not the Native Command
 
-- Commands whose exact raw byte stream is the required artifact (e.g. tar archives, binary output, or output piped directly to destination files).
-- Interactive terminal applications that require interactive TTY input.
-- Shell constructs that cannot be parsed by RTK rewrites: subshell command substitutions (`$(...)`) and shell variable assignments. Run these native or use `rtk run -c "<cmd>"`.
+When the content must be raw (unfiltered), keep using RTK: run `rtk bypass <command>` instead of the native command. `rtk bypass` runs the native binary without output filtering and keeps usage tracked in `rtk gain`. Use it when:
+
+- The exact raw byte stream is the required artifact (e.g. tar archives, binary output, or output piped directly to destination files): `rtk bypass tar -czf archive.tar.gz .`
+- Downstream tooling or scripts parse the output and expect the original, non-compacted format (e.g. JSON piped into `jq`, CI scripts).
+- You need the complete, byte-exact content (e.g. a full diff to apply as a patch, an exact log to quote).
+- The filtered output was unusable: empty when output was clearly expected, contradicting the exit code, or garbled.
+
+Shell constructs that RTK rewrites cannot parse — subshell command substitutions (`$(...)`) and shell variable assignments — still go through RTK: use `rtk run -c "<cmd>"`.
+
+The only exception is interactive terminal applications that require TTY input; run those natively.
 
 ## Decision Rule: Before Running Any Command
 
-Before running any terminal command, follow this sequence:
+Before running any terminal command, follow this sequence. Never skip RTK when it is available.
 
-1. **Check for a direct RTK subcommand**: If RTK has a specialized wrapper (e.g. `rtk git status`, `rtk cargo test`, `rtk pytest`, `rtk read <file>`), use it.
-2. **If unsure**: Run `rtk rewrite "<command>"`:
+1. **If you need raw, unfiltered output**: Run `rtk bypass <command>`. Do not run the native command.
+2. **Check for a direct RTK subcommand**: If RTK has a specialized wrapper (e.g. `rtk git status`, `rtk cargo test`, `rtk pytest`, `rtk read <file>`), use it.
+3. **If unsure**: Run `rtk rewrite "<command>"`:
    - Exit code `0`: Safe rewrite printed → use the printed RTK command.
-   - Exit code `1`: No rewrite exists → execute the native command unchanged.
+   - Exit code `1`: No specialized rewrite exists → use a general wrapper (step 4), not the native command.
    - Exit code `2`: Deny rule matched → block execution.
    - Exit code `3`: Ask rule matched → ask user for confirmation before executing.
-3. **If output is verbose but has no specialized command**: Use general wrappers:
+4. **If there is no specialized command**: Use a general wrapper:
    - Tests: `rtk test <command>`
    - Builds/commands: `rtk err <command>` or `rtk summary <command>`
-   - Direct execution: `rtk run -c "<command>"`
+   - Any other command: `rtk run -c "<command>"`
    - Pipes: `<command> 2>&1 | rtk pipe -f <filter>`
-4. **If output was unusable (empty/garbled/contradicting exit code)**: Re-run with `rtk bypass <command>`.
-5. **If output was truncated and you need the elided section**: Recover using `rtk recall <hash>`.
+5. **If output was unusable (empty/garbled/contradicting exit code)**: Re-run with `rtk bypass <command>`.
+6. **If output was truncated and you need the elided section**: Recover using `rtk recall <hash>`.
 
 ## Core Command Mappings
 
@@ -292,14 +300,14 @@ rtk recall a1b2c3d4 --from 50 --lines 20
 
 ### 2. Unfiltered Bypass (`rtk bypass`)
 
-Re-run the command without filtering while preserving usage tracking:
+Run the command without filtering while preserving usage tracking. This is the RTK way to get raw output — use it instead of running the native command:
 
 ```bash
 rtk bypass cargo test
 rtk bypass git diff HEAD~1
 ```
 
-> Use `rtk bypass` only when output was empty when output was clearly expected, contradicted the process exit code, or was garbled.
+> Use `rtk bypass` when the raw output is required (exact bytes, machine-parsed output, complete content), or when filtered output was empty when output was clearly expected, contradicted the process exit code, or was garbled. Never drop RTK and run the native command instead.
 
 ## Savings Analytics and Session Intelligence
 
@@ -361,15 +369,14 @@ rtk verify
 
 1. **Verify availability**: Run `which rtk` or `rtk --version`.
 2. **Select command**: Look up the command in the Core Command Mappings above. If uncertain, check `rtk rewrite "<command>"`.
-3. **Execute with RTK**: Use the RTK form (e.g. `rtk git status`, `rtk pytest`, `rtk read <file>`).
+3. **Execute with RTK**: Always use the RTK form (e.g. `rtk git status`, `rtk pytest`, `rtk read <file>`). If you need raw output, use `rtk bypass <command>`.
 4. **Inspect & recover**: If lines were elided, retrieve them via `rtk recall <hash>`. If output was unusable, re-run with `rtk bypass <command>`.
 5. **Check savings**: Run `rtk gain` after completing tasks to review token reduction impact.
 
 ## Non-Goals and Anti-patterns
 
-- Do not use RTK for commands where raw binary or stream redirection is required (e.g. `tar -czf archive.tar.gz .`).
-- Do not use RTK in automated production CI scripts where downstream tooling expects raw, non-compacted output schemas.
-- Do not default to `rtk bypass`. Use it strictly when filtered output is empty, garbled, or contradictory.
+- Do not run commands natively when RTK is available. When raw output is required (e.g. `tar -czf archive.tar.gz .`, binary output, or tooling that expects raw, non-compacted output schemas), use `rtk bypass <command>`.
+- Do not default to `rtk bypass`. Use filtered RTK commands by default, and `rtk bypass` only when raw output is required or filtered output is empty, garbled, or contradictory.
 - Do not re-run `rtk init` repeatedly if hooks are already active. Verify with `rtk verify`.
 
 ## Reference Documentation
